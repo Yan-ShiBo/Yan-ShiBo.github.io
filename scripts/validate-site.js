@@ -212,7 +212,7 @@ const RESUME_LARAC_DRIVE_CONTRACT_ISSUE =
 const RESUME_AWARDS_CONTRACT_ISSUE =
   'resume awards must preserve the approved PDF-aligned selection, order, and Certificate Authority Cup identity';
 const RESUME_CCF_A_CONTRACT_ISSUE =
-  'resume CCF Class A entry must preserve the full title, author order, and submitted status';
+  'resume AAAI entry must preserve the full title, venue, authorship, accepted status, and placement before FAC';
 const DAC_PUBLICATION_ISSUE =
   'DAC 2027 entry must preserve the title, author list, first authorship, and current submission status';
 const DAC_TITLE = 'Safe Controller Synthesis via Sparse Polynomial Learning and Efficient Barrier Certificate Verification';
@@ -268,10 +268,10 @@ const RESUME_PAGE_CONTRACTS = [
     ],
     gpaPattern: /学位(?:平均分)?绩点\s*3\.95\s*\/\s*5\.00/,
     rankPattern: /学位课程排名\s*8\s*\/\s*120/,
-    ccfAStatus: '在投',
+    ccfAStatus: '已接收',
     dacStatus: '在投',
     dacRole: '第一作者',
-    ccfAVenue: 'CCF A 类会议',
+    ccfAVenue: 'AAAI · CCF A 类会议',
     ccfAAuthor: '第二作者（导师第一作者）',
     ktvDate: '2022.06—2022.08',
     ktvSummaryFragments: ['协调团队完成系统开发与联调', 'Vue', 'Spring Boot', 'MyBatis-Plus', 'MySQL', '实习评分 94 分'],
@@ -313,10 +313,10 @@ const RESUME_PAGE_CONTRACTS = [
     ],
     gpaPattern: /Degree GPA\s*:?\s*3\.95\s*\/\s*5\.00/i,
     rankPattern: /Degree-required course rank\s*:?\s*8\s*\/\s*120/i,
-    ccfAStatus: 'Submitted',
+    ccfAStatus: 'Accepted',
     dacStatus: 'Under submission',
     dacRole: 'first author',
-    ccfAVenue: 'CCF Class A conference',
+    ccfAVenue: 'AAAI · CCF Class A conference',
     ccfAAuthor: 'Second author (advisor first)',
     ktvDate: '2022.06—2022.08',
     ktvSummaryFragments: ['Coordinated the team through system development and integration', 'Vue', 'Spring Boot', 'MyBatis-Plus', 'MySQL', 'internship score of 94'],
@@ -2320,6 +2320,12 @@ function validateResumeContentContract(rootDir, issues) {
       ))
     ));
     const ccfAItem = ccfAItems.length === 1 ? ccfAItems[0] : null;
+    const facIndex = publicationItems.findIndex((item) => (
+      descendantsOf(item).some((element) => (
+        element.name === 'cite' && getActiveElementText(html, element) ===
+          'Safety Guarantees for Nonlinear Systems with Bayesian Neural Network Control Policies'
+      ))
+    ));
     const ccfAText = getActiveElementText(html, ccfAItem);
     const ccfAStatuses = descendantsOf(ccfAItem)
       .filter((element) => hasClass(element.attributes, 'resume-status'))
@@ -2327,6 +2333,8 @@ function validateResumeContentContract(rootDir, issues) {
     if (
       publicationContainers.length !== 1 ||
       ccfAItems.length !== 1 ||
+      facIndex < 0 ||
+      publicationItems.indexOf(ccfAItem) >= facIndex ||
       stableCanonicalJson(ccfAStatuses) !== stableCanonicalJson([contract.ccfAStatus]) ||
       !ccfAText.includes(contract.ccfAVenue) ||
       !ccfAText.includes(contract.ccfAAuthor)

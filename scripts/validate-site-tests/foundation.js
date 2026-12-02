@@ -744,7 +744,7 @@ test('modeling award rejects MCM/ICM aliases even when approved wording remains'
   ]);
 });
 
-test('publication records reject title, author and submission-status drift', (t) => {
+test('publication records reject title, author, status and order drift', (t) => {
   const title =
     'Formal Reach-Avoid Controller Synthesis for Stochastic Systems via Iterative Neural-Symbolic Learning';
   const shortenedTitle =
@@ -772,7 +772,7 @@ test('publication records reject title, author and submission-status drift', (t)
         replaceOnce(
           rootDir,
           this.file,
-          `<span class="resume-status">在投</span><div><cite>${title}`,
+          `<span class="resume-status resume-status--accepted">已接收</span><div><cite>${title}`,
           `<span class="resume-status">在审</span><div><cite>${title}`
         );
       }
@@ -784,11 +784,46 @@ test('publication records reject title, author and submission-status drift', (t)
         replaceOnce(
           rootDir,
           this.file,
-          `<span class="resume-status">Submitted</span><div><cite>${title}`,
+          `<span class="resume-status resume-status--accepted">Accepted</span><div><cite>${title}`,
           `<span class="resume-status">Under review</span><div><cite>${title}`
         );
       }
     }
+  ]);
+  assertContentMutationsRejected(t, RESUME_CCF_A_CONTRACT_ISSUE, [
+    ...[
+      ['resume.html', '已接收', '在投'],
+      ['en/resume.html', 'Accepted', 'Submitted']
+    ].map(([file, accepted, submitted]) => ({
+      name: `${file} with the outdated AAAI submission status`,
+      file,
+      mutate(rootDir) {
+        replaceOnce(rootDir, file,
+          `<span class="resume-status resume-status--accepted">${accepted}</span><div><cite>${title}`,
+          `<span class="resume-status">${submitted}</span><div><cite>${title}`);
+      }
+    })),
+    ...['resume.html', 'en/resume.html'].map((file) => ({
+      name: `${file} with AAAI below FAC`,
+      file,
+      mutate(rootDir) {
+        const filePath = path.join(rootDir, file);
+        const html = fs.readFileSync(filePath, 'utf8');
+        const lines = html.split('\n');
+        const aaaiIndex = lines.findIndex((line) => line.includes(`<cite>${title}</cite>`));
+        const facIndex = lines.findIndex((line) => line.includes('<cite>Safety Guarantees for Nonlinear Systems with Bayesian Neural Network Control Policies</cite>'));
+        assert.ok(aaaiIndex >= 0 && facIndex > aaaiIndex);
+        [lines[aaaiIndex], lines[facIndex]] = [lines[facIndex], lines[aaaiIndex]];
+        fs.writeFileSync(filePath, lines.join('\n'));
+      }
+    })),
+    ...['resume.html', 'en/resume.html'].map((file) => ({
+      name: `${file} without the AAAI venue`,
+      file,
+      mutate(rootDir) {
+        replaceOnce(rootDir, file, '<p>AAAI · CCF', '<p>CCF');
+      }
+    }))
   ]);
   assertContentMutationsRejected(t, DAC_PUBLICATION_ISSUE, [
     {

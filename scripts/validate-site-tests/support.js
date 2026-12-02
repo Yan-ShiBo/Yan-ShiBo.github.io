@@ -159,7 +159,7 @@ const RESUME_AWARDS_CONTRACT_ISSUE =
 const DAC_PUBLICATION_ISSUE =
   'DAC 2027 entry must preserve the title, author list, first authorship, and current submission status';
 const RESUME_CCF_A_CONTRACT_ISSUE =
-  'resume CCF Class A entry must preserve the full title, author order, and submitted status';
+  'resume AAAI entry must preserve the full title, venue, authorship, accepted status, and placement before FAC';
 const RESUME_SERVICE_CONTRACT_ISSUE =
   'resume organization and practice section must preserve the five approved entries, dates, roles, and PDF order';
 const RESUME_TYPOGRAPHY_CSS_ISSUE =
