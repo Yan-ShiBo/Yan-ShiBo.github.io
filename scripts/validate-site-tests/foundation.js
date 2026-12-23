@@ -1894,8 +1894,8 @@ test('home section sequence requires descendant h2 headings', (t) => {
   replaceOnce(
     rootDir,
     'en/index.html',
-    '<h2 id="home-updates-title">Recent updates.</h2>',
-    '<p id="home-updates-title">Recent updates.</p>'
+    '<h2 id="home-updates-title">Recent updates</h2>',
+    '<p id="home-updates-title">Recent updates</p>'
   );
 
   const result = validateRepository(rootDir);
