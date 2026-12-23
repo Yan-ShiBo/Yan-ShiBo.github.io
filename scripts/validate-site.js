@@ -8,6 +8,7 @@ const PERSON_ID = `${SITE_ORIGIN}/#person`;
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 const PROJECT_IDS = [
   `${SITE_ORIGIN}/#project-vision-obstacle-avoidance-rover`,
+  `${SITE_ORIGIN}/#project-safety-critical-driving-scenario-generation`,
   `${SITE_ORIGIN}/#project-personal-knowledge-base`,
   `${SITE_ORIGIN}/#project-portfolio`,
   `${SITE_ORIGIN}/#project-local-read-translate`,
@@ -208,7 +209,11 @@ const RESUME_ACADEMIC_FACTS_ISSUE =
 const RESUME_KTV_CONTRACT_ISSUE =
   'resume KTV entry must match the approved MicFamily web-stack summary and exclude legacy uni-app or decoupled-architecture claims';
 const RESUME_LARAC_DRIVE_CONTRACT_ISSUE =
-  'resume Larac-Drive entry must describe the ongoing control project and limit its reach-avoid guarantee to the longitudinal emergency subsystem';
+  'resume Larac-Drive entry must describe the ongoing safe-control project with learned policies, barrier certificates, and certified-domain backup control';
+const RESUME_SCENARIO_GEN_CONTRACT_ISSUE =
+  'resume Safety-Critical Driving Scenario Generation entry must preserve the collaborative project title, dates, Safety Score method, and reported metrics';
+const RESUME_MEMOCODE_ORAL_CONTRACT_ISSUE =
+  'resume MEMOCODE 2026 entry must record the oral presentation';
 const RESUME_AWARDS_CONTRACT_ISSUE =
   'resume awards must preserve the approved PDF-aligned selection, order, and Certificate Authority Cup identity';
 const RESUME_CCF_A_CONTRACT_ISSUE =
@@ -227,14 +232,14 @@ const RESUME_PDF_SOURCES = {
   'zh-CN': {
     file: 'docs/Shibo-Yan-Resume.pdf',
     download: '闫士博_中文简历.pdf',
-    bytes: 1511064,
-    sha256: '7a2057aec844a44cd2db1ced10d85562c751a217d0ac69029148bf80f864074a'
+    bytes: 1528082,
+    sha256: '624a16a6cafa89ffaeb33ec952f33f8ac88653c0bab1e289567ab9c853132764'
   },
   en: {
     file: 'docs/Shibo-Yan-Resume-EN.pdf',
     download: 'Shibo_Yan_Resume_EN.pdf',
-    bytes: 1428648,
-    sha256: '47fd93102d134a8f7288a670f89fb22c9a1ae0a809f5763db38715a8d03258e7'
+    bytes: 1430974,
+    sha256: '7dcdad4ae8e47809fd604de56761710a105675ae842c937fd7e442accbafcc7b'
   }
 };
 const RESUME_HEADING_IDS = [
@@ -273,12 +278,17 @@ const RESUME_PAGE_CONTRACTS = [
     dacRole: '第一作者',
     ccfAVenue: 'AAAI · CCF A 类会议',
     ccfAAuthor: '第二作者（导师第一作者）',
+    ccfAAcceptanceRate: '录用率 13.2%',
+    memocodeOral: '口头报告（Oral）',
     ktvDate: '2022.06—2022.08',
     ktvSummaryFragments: ['协调团队完成系统开发与联调', 'Vue', 'Spring Boot', 'MyBatis-Plus', 'MySQL', '实习评分 94 分'],
     ktvForbiddenPatterns: [/uni-app/i, /前后端分离/],
     driveDate: '2025.03—至今',
-    driveInputs: '纵向加速度和车辆曲率',
-    driveVerificationScope: '同车道前车随机制动下的三维纵向应急子系统',
+    driveTerms: ['Frenet', 'SAC', 'Diffusion Policy', 'SOS', 'SDP', 'CBF/HOCBF', 'QP', '认证适用域内提供纵向后备控制'],
+    scenarioDate: '2024.12—至今',
+    scenarioTitle: '安全关键驾驶场景生成',
+    scenarioRole: '实验室合作项目',
+    scenarioTerms: ['nuScenes', 'CTG', 'Safety Score', '0.987', '0.795', '0.789', 'TTC'],
     modelingAward: '第九届“认证杯”国际数学建模竞赛',
     forbiddenAwards: [
       ['2024', '研究生学业奖学金二等奖']
@@ -318,12 +328,17 @@ const RESUME_PAGE_CONTRACTS = [
     dacRole: 'first author',
     ccfAVenue: 'AAAI · CCF Class A conference',
     ccfAAuthor: 'Second author (advisor first)',
+    ccfAAcceptanceRate: 'Acceptance rate 13.2%',
+    memocodeOral: 'Oral presentation',
     ktvDate: '2022.06—2022.08',
     ktvSummaryFragments: ['Coordinated the team through system development and integration', 'Vue', 'Spring Boot', 'MyBatis-Plus', 'MySQL', 'internship score of 94'],
     ktvForbiddenPatterns: [/uni-app/i, /decoupled front-end\/back-end/i],
     driveDate: '2025.03—Present',
-    driveInputs: 'longitudinal acceleration and vehicle curvature',
-    driveVerificationScope: 'three-state longitudinal emergency subsystem under stochastic braking by a same-lane lead vehicle',
+    driveTerms: ['Frenet', 'SAC', 'Diffusion Policy', 'SOS', 'SDP', 'CBF/HOCBF', 'QP', 'longitudinal backup control within the certified domain'],
+    scenarioDate: '2024.12—Present',
+    scenarioTitle: 'Safety-Critical Driving Scenario Generation',
+    scenarioRole: 'Laboratory collaborative project',
+    scenarioTerms: ['nuScenes', 'CTG', 'Safety Score', '0.987', '0.795', '0.789', 'TTC'],
     modelingAward: 'Certificate Authority Cup International Mathematical Contest in Modeling',
     forbiddenAwards: [
       ['2024', 'Second-Class Graduate Academic Scholarship']
@@ -346,7 +361,7 @@ const HOME_HERO_MOBILE_CSS_ISSUE =
 const PROJECT_GRID_CSS_ISSUE =
   'project showcase and index grids must preserve the approved 55/45 case layout, responsive collapse, and shrink protection';
 const PROJECT_PAGE_STRUCTURE_ISSUE =
-  'project pages must preserve the approved four-section 3/4/2/1 hierarchy, project order, public note, anchor order, tag limits, and project-local fact boundaries';
+  'project pages must preserve the approved four-section 4/4/2/1 hierarchy, project order, public note, anchor order, tag limits, and project-local fact boundaries';
 const HOME_QUOTE_CSS_ISSUE =
   'home quotation must keep primary quote text brighter than its source';
 const NOT_FOUND_LOCALIZATION_ISSUE =
@@ -987,9 +1002,14 @@ const RESEARCH_ALLOWED_KEYS = ['@type', '@id', 'name', 'description'];
 const EXPECTED_PROJECT_FACTS = {
   'zh-CN': [
     {
-      name: 'Larac-Drive：随机扰动下车辆强化学习控制与可达—规避概率验证系统',
-      description: '用 SAC 学习车辆的横纵向控制，用在线安全约束维持安全时距和道路边界。针对同车道前车随机制动，用随机障碍证书计算三维纵向应急子系统的可达—规避概率下界。',
-      keywords: ['SAC', 'CBF/HOCBF-QP', 'PAC', 'SOS/SDP']
+      name: 'Larac-Drive：融合学习型策略与障碍证书的车辆安全控制系统',
+      description: '面向结构化道路中的车辆跟驰、前车急刹、邻车切入与变道避让任务，研究兼顾驾驶性能与运行安全的学习型车辆控制方法，构建集策略生成、离线安全验证与在线约束控制于一体的闭环仿真系统。',
+      keywords: ['SAC', 'Diffusion Policy', 'SOS/SDP BC', 'CBF/HOCBF-QP']
+    },
+    {
+      name: '安全关键驾驶场景生成：安全评分引导的扩散式闭环测试框架',
+      description: '针对真实驾驶数据中长尾危险交互样本稀缺、常规仿真难以充分暴露自动驾驶策略安全问题的局限，研究兼顾物理一致性、交互风险与场景可解性的多车交通场景生成方法。',
+      keywords: ['nuScenes / CTG', 'Diffusion Model', 'CBF Safety Score', 'Closed-Loop Testing']
     },
     {
       name: 'Research Memory：本地科研知识检索',
@@ -1022,13 +1042,13 @@ const EXPECTED_PROJECT_FACTS = {
       keywords: ['FastAPI', 'Browser Extension', 'SQLite / ChromaDB', 'Ollama']
     },
     {
-      name: '勤学考勤 | 基于人脸识别技术的多端智能考勤系统',
+      name: '勤学考勤 | 基于人脸识别的多端考勤系统',
       description: '考勤是教育教学管理中不可或缺的一环，但传统的课堂点名方式费时费力，且存在代签、漏签及出勤数据管理不便等问题。为提高高校教学管理效率，设计并开发了一套基于人脸识别技术的智能移动考勤系统，通过课堂合照实现学生身份自动识别与出勤统计，减少人工考勤工作量，提高考勤的准确性与公平性。',
       keywords: ['uni-app / Vue.js', 'Spring Boot / MySQL', 'RetinaFace / FaceNet', 'SVM']
     },
     {
-      name: 'MicFamily：KTV 运营管理系统',
-      description: '面向 KTV 日常运营，集中管理员工、会员、包房、订单、商品与公告；用户端支持订单查询、包房预订、在线结算和商品购买。',
+      name: 'MicFamily｜KTV 综合服务与运营管理系统',
+      description: '面向传统 KTV 经营过程中包间预订、商品消费、订单管理及客户服务等业务分散、人工管理效率较低的问题，设计并开发了一套集用户服务与后台运营管理于一体的综合信息管理系统。通过整合线上包间预订、商品点单、订单查询及会员管理等功能，实现 KTV 日常经营业务的信息化与流程化管理，提高用户消费体验和门店运营效率。',
       keywords: ['Vue', 'Spring Boot', 'MyBatis-Plus', 'MySQL']
     },
     {
@@ -1039,9 +1059,14 @@ const EXPECTED_PROJECT_FACTS = {
   ],
   en: [
     {
-      name: 'Larac-Drive: Reinforcement Learning for Vehicle Control and Probabilistic Reach-Avoid Verification under Stochastic Disturbances',
-      description: 'A SAC policy controls longitudinal acceleration and vehicle curvature, with online constraints on time headway and road boundaries. For stochastic braking by a same-lane lead vehicle, stochastic barrier certificates give a reach-avoid probability lower bound for the three-state longitudinal emergency subsystem.',
-      keywords: ['SAC', 'CBF/HOCBF-QP', 'PAC', 'SOS/SDP']
+      name: 'Larac-Drive: Safe Vehicle Control with Learned Policies and Barrier Certificates',
+      description: 'Developed learning-based vehicle control balancing driving performance and safety for following, hard lead-vehicle braking, cut-ins, and evasive lane changes on structured roads, integrating policy generation, offline safety verification, and online constrained control in closed-loop simulation.',
+      keywords: ['SAC', 'Diffusion Policy', 'SOS/SDP BC', 'CBF/HOCBF-QP']
+    },
+    {
+      name: 'Safety-Critical Driving Scenario Generation: Safety-Score-Guided Diffusion Closed-Loop Testing Framework',
+      description: 'Addressed the scarcity of long-tail hazardous interaction samples in real driving data and the limitations of conventional simulation in exposing autonomous driving safety issues, studying multi-vehicle traffic scenario generation balancing physical consistency, interaction risk, and scenario solvability.',
+      keywords: ['nuScenes / CTG', 'Diffusion Model', 'CBF Safety Score', 'Closed-Loop Testing']
     },
     {
       name: 'Research Memory: Local Research Knowledge Retrieval',
@@ -1074,13 +1099,13 @@ const EXPECTED_PROJECT_FACTS = {
       keywords: ['FastAPI', 'Browser Extension', 'SQLite / ChromaDB', 'Ollama']
     },
     {
-      name: 'Qinxue Attendance | Multi-Platform Intelligent Attendance System Using Face Recognition',
+      name: 'Qinxue Attendance | Multi-Platform Face-Recognition Attendance System',
       description: 'Attendance is an essential part of educational administration, but traditional classroom roll calls are time-consuming and labor-intensive, with problems such as proxy attendance, missed records, and inconvenient attendance-data management. To improve university teaching administration, I designed and developed an intelligent mobile attendance system based on face recognition. It automatically identifies students and compiles attendance statistics from classroom group photos, reducing manual work and improving accuracy and fairness.',
       keywords: ['uni-app / Vue.js', 'Spring Boot / MySQL', 'RetinaFace / FaceNet', 'SVM']
     },
     {
-      name: 'MicFamily: KTV Operations Management System',
-      description: 'For day-to-day KTV operations, the system centralizes staff, member, room, order, product, and notice management; customers can look up orders, reserve rooms, settle online, and purchase products.',
+      name: 'MicFamily | KTV Integrated Service and Operations Management System',
+      description: 'To address fragmented operations and low manual efficiency across room booking, product consumption, order management, and customer service in traditional KTV venues, I designed and developed an integrated information management system uniting customer services with back-office operations. By integrating online room booking, product ordering, order lookup, and member management, it digitized daily workflows and improved both customer experience and store efficiency.',
       keywords: ['Vue', 'Spring Boot', 'MyBatis-Plus', 'MySQL']
     },
     {
@@ -1677,7 +1702,7 @@ function validateHomeStructure(rootDir, issues) {
 
 function validateProjectPageStructure(rootDir, issues) {
   const expectedSections = [
-    { id: 'project-list', projectCount: 3, value: 'representative' },
+    { id: 'project-list', projectCount: 4, value: 'representative' },
     { id: 'local-tools', projectCount: 4, value: 'tools' },
     { id: 'software-engineering', projectCount: 2, value: 'software-engineering' },
     { id: 'open-engineering', projectCount: 1, value: 'infrastructure' }
@@ -2275,10 +2300,19 @@ function validateResumeContentContract(rootDir, issues) {
     const driveEntries = entryTexts.filter((text) => text.includes('Larac-Drive'));
     if (
       driveEntries.length !== 1 ||
-      ![contract.driveDate, contract.driveInputs, contract.driveVerificationScope,
-        'SAC', 'HOCBF', 'QP', 'PAC', 'SOS/SDP', 'SBC'].every((term) => driveEntries[0].includes(term))
+      ![contract.driveDate, ...contract.driveTerms].every((term) => driveEntries[0].includes(term))
     ) {
       addIssue(issues, contract.file, RESUME_LARAC_DRIVE_CONTRACT_ISSUE);
+    }
+
+    const scenarioEntries = entryTexts.filter((text) => text.includes(contract.scenarioTitle));
+    if (
+      scenarioEntries.length !== 1 ||
+      ![contract.scenarioDate, contract.scenarioRole, ...contract.scenarioTerms].every((term) => (
+        scenarioEntries[0].includes(term)
+      ))
+    ) {
+      addIssue(issues, contract.file, RESUME_SCENARIO_GEN_CONTRACT_ISSUE);
     }
 
     const awardLists = elements.filter((element) => (
@@ -2337,9 +2371,22 @@ function validateResumeContentContract(rootDir, issues) {
       publicationItems.indexOf(ccfAItem) >= facIndex ||
       stableCanonicalJson(ccfAStatuses) !== stableCanonicalJson([contract.ccfAStatus]) ||
       !ccfAText.includes(contract.ccfAVenue) ||
-      !ccfAText.includes(contract.ccfAAuthor)
+      !ccfAText.includes(contract.ccfAAuthor) ||
+      !ccfAText.includes(contract.ccfAAcceptanceRate)
     ) {
       addIssue(issues, contract.file, RESUME_CCF_A_CONTRACT_ISSUE);
+    }
+    const memocodeItems = publicationItems.filter((item) => (
+      descendantsOf(item).some((element) => (
+        element.name === 'cite' && getActiveElementText(html, element) ===
+          'Learning-Aided Reach-Avoid Controller Synthesis with Formal Guarantees for Stochastic Systems'
+      ))
+    ));
+    if (
+      memocodeItems.length !== 1 ||
+      !getActiveElementText(html, memocodeItems[0]).includes(contract.memocodeOral)
+    ) {
+      addIssue(issues, contract.file, RESUME_MEMOCODE_ORAL_CONTRACT_ISSUE);
     }
   }
 }

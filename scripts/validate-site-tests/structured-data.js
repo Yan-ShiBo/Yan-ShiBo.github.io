@@ -272,7 +272,7 @@ test('structured data accepts reversed WebSite language-array order', (t) => {
 const structuredProjectCases = [
   {
     name: 'rejects the wrong project numberOfItems',
-    issue: 'project list numberOfItems must be 10',
+    issue: 'project list numberOfItems must be 11',
     mutate(value) {
       findStructuredNode(value, 'https://yan-shibo.github.io/projects.html#project-list')
         .numberOfItems = 3;
@@ -280,7 +280,7 @@ const structuredProjectCases = [
   },
   {
     name: 'rejects a missing project list element',
-    issue: 'project list must contain exactly 10 elements',
+    issue: 'project list must contain exactly 11 elements',
     mutate(value) {
       findStructuredNode(value, 'https://yan-shibo.github.io/projects.html#project-list')
         .itemListElement.pop();
@@ -299,7 +299,7 @@ const structuredProjectCases = [
   },
   {
     name: 'rejects duplicate project positions',
-    issue: 'project list positions must be 1 through 10',
+    issue: 'project list positions must be 1 through 11',
     mutate(value) {
       findStructuredNode(value, 'https://yan-shibo.github.io/projects.html#project-list')
         .itemListElement[1].position = 1;

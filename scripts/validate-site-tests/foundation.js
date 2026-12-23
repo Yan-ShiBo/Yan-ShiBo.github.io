@@ -19,6 +19,9 @@ const {
   PROFILE_KTV_CONTRACT_ISSUE,
   PROFILE_CONTACT_CSS_ISSUE,
   RESUME_KTV_CONTRACT_ISSUE,
+  RESUME_LARAC_DRIVE_CONTRACT_ISSUE,
+  RESUME_SCENARIO_GEN_CONTRACT_ISSUE,
+  RESUME_MEMOCODE_ORAL_CONTRACT_ISSUE,
   RESUME_AWARDS_CONTRACT_ISSUE,
   RESUME_CCF_A_CONTRACT_ISSUE,
   DAC_PUBLICATION_ISSUE,
@@ -442,8 +445,8 @@ test('resume and profile synchronized content rejects KTV, organization, typogra
         replaceOnce(
           rootDir,
           this.file,
-          'The browser UI uses Vue;',
-          'The browser UI uses Vue and uni-app;'
+          'using Vue.js, jQuery, and Bootstrap.',
+          'using Vue.js, uni-app, jQuery, and Bootstrap.'
         );
       }
     },
@@ -452,7 +455,7 @@ test('resume and profile synchronized content rejects KTV, organization, typogra
       file: 'profile.html',
       mutate(rootDir) {
         replaceOnce(rootDir, this.file, '<span>MyBatis-Plus</span>', '');
-        replaceOnce(rootDir, this.file, 'Spring Boot、MyBatis-Plus 与 MySQL', 'Spring Boot 与 MySQL');
+        replaceOnce(rootDir, this.file, 'Spring Boot、MyBatis-Plus 和 MySQL', 'Spring Boot 和 MySQL');
       }
     },
     {
@@ -462,8 +465,8 @@ test('resume and profile synchronized content rejects KTV, organization, typogra
         replaceOnce(
           rootDir,
           this.file,
-          'Project: MicFamily: KTV Operations Management System.',
-          'Project: MicFamily KTV Management System with a Decoupled Front-End/Back-End Architecture.'
+          'MicFamily | KTV Integrated Service and Operations Management System',
+          'MicFamily KTV Management System with a Decoupled Front-End/Back-End Architecture'
         );
       }
     }
@@ -623,6 +626,46 @@ test('resume and profile synchronized content rejects KTV, organization, typogra
       file: 'research.html',
       search: 'download="闫士博_中文简历.pdf"',
       replacement: 'target="_blank"'
+    }
+  ].map((mutation) => ({
+    ...mutation,
+    mutate(rootDir) {
+      replaceOnce(rootDir, this.file, this.search, this.replacement);
+    }
+  })));
+
+  assertContentMutationsRejected(t, RESUME_LARAC_DRIVE_CONTRACT_ISSUE, [
+    {
+      name: 'Chinese Larac-Drive entry omits Diffusion Policy',
+      file: 'resume.html',
+      search: 'Diffusion Policy',
+      replacement: 'baseline policy'
+    },
+    {
+      name: 'English Larac-Drive entry omits certified-domain backup control',
+      file: 'en/resume.html',
+      search: 'longitudinal backup control within the certified domain',
+      replacement: 'backup control'
+    }
+  ].map((mutation) => ({
+    ...mutation,
+    mutate(rootDir) {
+      replaceOnce(rootDir, this.file, this.search, this.replacement);
+    }
+  })));
+
+  assertContentMutationsRejected(t, RESUME_SCENARIO_GEN_CONTRACT_ISSUE, [
+    {
+      name: 'Chinese scenario generation entry omits Safety Score metric',
+      file: 'resume.html',
+      search: 'ROC-AUC 0.987',
+      replacement: 'ROC-AUC 0.900'
+    },
+    {
+      name: 'English scenario generation entry omits nuScenes dataset',
+      file: 'en/resume.html',
+      search: 'nuScenes dataset',
+      replacement: 'driving dataset'
     }
   ].map((mutation) => ({
     ...mutation,
@@ -823,8 +866,28 @@ test('publication records reject title, author, status and order drift', (t) => 
       mutate(rootDir) {
         replaceOnce(rootDir, file, '<p>AAAI · CCF', '<p>CCF');
       }
+    })),
+    ...[
+      ['resume.html', ' · 录用率 13.2%'],
+      ['en/resume.html', ' · Acceptance rate 13.2%']
+    ].map(([file, text]) => ({
+      name: `${file} without the AAAI acceptance rate`,
+      file,
+      mutate(rootDir) {
+        replaceOnce(rootDir, file, text, '');
+      }
     }))
   ]);
+  assertContentMutationsRejected(t, RESUME_MEMOCODE_ORAL_CONTRACT_ISSUE, [
+    ['resume.html', ' · 口头报告（Oral）'],
+    ['en/resume.html', ' · Oral presentation']
+  ].map(([file, text]) => ({
+    name: `${file} without the MEMOCODE oral presentation note`,
+    file,
+    mutate(rootDir) {
+      replaceOnce(rootDir, file, text, '');
+    }
+  })));
   assertContentMutationsRejected(t, DAC_PUBLICATION_ISSUE, [
     {
       name: 'Chinese resume with an incorrect DAC author order',
@@ -985,7 +1048,7 @@ test('validateRepository accepts approved profile contacts, proof rails, and pro
   replaceOnce(
     projectFactRoot,
     'projects.html',
-    '<h3>MicFamily：KTV 运营管理系统</h3>',
+    '<h3>MicFamily｜KTV 综合服务与运营管理系统</h3>',
     '<h3>MicFamily：前后端分离的 KTV 运营管理系统（uni-app）</h3>'
   );
   const projectFactResult = validateRepository(projectFactRoot);

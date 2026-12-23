@@ -274,24 +274,25 @@ HTML 中的本地图片应声明 `alt`、`width` 和 `height`；缩略图与原�
 
 ### 8.4 项目图
 
-每个项目页在三个公共节点之外包含一个 `ItemList` 和当前项目库存对应的 `SoftwareSourceCode` 节点。列表数量、`ListItem.position` 与页面可见顺序必须一致；新增、删除、分组或重新排序项目时，同步中英文 JSON-LD、验证器批准库存与本节清单。当前单一有序库存按“3 个代表案例 + 4 个本地智能与知识工具 + 2 个软件工程实践 + 1 个开发基础设施”展开：
+每个项目页在三个公共节点之外包含一个 `ItemList` 和当前项目库存对应的 `SoftwareSourceCode` 节点。列表数量、`ListItem.position` 与页面可见顺序必须一致；新增、删除、分组或重新排序项目时，同步中英文 JSON-LD、验证器批准库存与本节清单。当前单一有序库存按“4 个代表案例 + 4 个本地智能与知识工具 + 2 个软件工程实践 + 1 个开发基础设施”展开：
 
 | 顺序 | 层级 | 项目 | 稳定 ID | `codeRepository` |
 | ---: | --- | --- | --- | --- |
 | 1 | 代表案例 | Larac-Drive | `https://yan-shibo.github.io/#project-vision-obstacle-avoidance-rover` | 未提供公开仓库，省略 |
-| 2 | 代表案例 | Research Memory | `https://yan-shibo.github.io/#project-personal-knowledge-base` | `https://github.com/Yan-ShiBo/PersonalKnowledgeBase` |
-| 3 | 代表案例 | 中英双语个人学术主页 | `https://yan-shibo.github.io/#project-portfolio` | `https://github.com/Yan-ShiBo/Yan-ShiBo.github.io` |
-| 4 | 本地工具 | LocalReadTranslate | `https://yan-shibo.github.io/#project-local-read-translate` | `https://github.com/Yan-ShiBo/LocalReadTranslate` |
-| 5 | 本地工具 | bilingual-subtitle-pipeline | `https://yan-shibo.github.io/#project-bilingual-subtitle-pipeline` | `https://github.com/Yan-ShiBo/bilingual-subtitle-pipeline` |
-| 6 | 本地工具 | photo-selector | `https://yan-shibo.github.io/#project-photo-selector` | `https://github.com/Yan-ShiBo/photo-selector` |
-| 7 | 本地工具 | BiliClaw-Extended | `https://yan-shibo.github.io/#project-biliclaw-extended` | `https://github.com/Yan-ShiBo/BiliClaw-Extended` |
-| 8 | 软件工程 | 勤学考勤（PersevereStudy） | `https://yan-shibo.github.io/#project-persevere-study` | `https://github.com/Yan-ShiBo/PersevereStudy` |
-| 9 | 软件工程 | MicFamily | `https://yan-shibo.github.io/#project-mic-family` | `https://github.com/Yan-ShiBo/MicFamily` |
-| 10 | 开发基础设施 | codex-skills-kit | `https://yan-shibo.github.io/#project-codex-skills-kit` | `https://github.com/Yan-ShiBo/codex-skills-kit` |
+| 2 | 代表案例 | 安全关键驾驶场景生成 | `https://yan-shibo.github.io/#project-safety-critical-driving-scenario-generation` | 未提供公开仓库，省略 |
+| 3 | 代表案例 | Research Memory | `https://yan-shibo.github.io/#project-personal-knowledge-base` | `https://github.com/Yan-ShiBo/PersonalKnowledgeBase` |
+| 4 | 代表案例 | 中英双语个人学术主页 | `https://yan-shibo.github.io/#project-portfolio` | `https://github.com/Yan-ShiBo/Yan-ShiBo.github.io` |
+| 5 | 本地工具 | LocalReadTranslate | `https://yan-shibo.github.io/#project-local-read-translate` | `https://github.com/Yan-ShiBo/LocalReadTranslate` |
+| 6 | 本地工具 | bilingual-subtitle-pipeline | `https://yan-shibo.github.io/#project-bilingual-subtitle-pipeline` | `https://github.com/Yan-ShiBo/bilingual-subtitle-pipeline` |
+| 7 | 本地工具 | photo-selector | `https://yan-shibo.github.io/#project-photo-selector` | `https://github.com/Yan-ShiBo/photo-selector` |
+| 8 | 本地工具 | BiliClaw-Extended | `https://yan-shibo.github.io/#project-biliclaw-extended` | `https://github.com/Yan-ShiBo/BiliClaw-Extended` |
+| 9 | 软件工程 | 勤学考勤（PersevereStudy） | `https://yan-shibo.github.io/#project-persevere-study` | `https://github.com/Yan-ShiBo/PersevereStudy` |
+| 10 | 软件工程 | MicFamily | `https://yan-shibo.github.io/#project-mic-family` | `https://github.com/Yan-ShiBo/MicFamily` |
+| 11 | 开发基础设施 | codex-skills-kit | `https://yan-shibo.github.io/#project-codex-skills-kit` | `https://github.com/Yan-ShiBo/codex-skills-kit` |
 
 项目节点的本地化名称和描述必须与当前页面可见文本一致，`keywords` 来自可见技术标签且每项最多四个，`contributor` 只引用 `/#person`。`codeRepository` 是可选字段：只有公开仓库存在时才声明。项目图不使用 `creator`，也不写入奖项或等级、日期、证明图片、测试账号等未批准字段。普通收藏式 fork、无公开说明的研究仓库和未发表材料不进入库存。
 
-项目页采用获授权材料与公开实现可核验的事实口径。MicFamily 在项目页、在线简历和个人档案中统一使用 Vue / Spring Boot / MyBatis-Plus / MySQL，不使用 `uni-app`、精确依赖版本或“严格前后端分离”；该局部合同不影响其他项目中已有依据的 `uni-app`。Larac-Drive 保留原结构化数据 ID；中英文项目卡的当前锚点为 `#larac-drive`，旧 `#cbf-rover` 链接仍可定位该条目。项目阶段和概率保证的适用范围见[设计规范](design.md#6-内容设计)。
+项目页采用获授权材料与公开实现可核验的事实口径。MicFamily 在项目页、在线简历和个人档案中统一使用 Vue / Spring Boot / MyBatis-Plus / MySQL，不使用 `uni-app`、精确依赖版本或“严格前后端分离”；该局部合同不影响其他项目中已有依据的 `uni-app`。Larac-Drive 保留原结构化数据 ID；中英文项目卡的当前锚点为 `#larac-drive`，旧 `#cbf-rover` 链接仍可定位该条目；“安全关键驾驶场景生成”项目卡锚点为 `#safety-critical-scenario-generation`。项目阶段和概率保证的适用范围见[设计规范](design.md#6-内容设计)。
 
 ### 8.5 研究图
 

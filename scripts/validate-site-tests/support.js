@@ -154,6 +154,12 @@ const PROFILE_CONTACT_CSS_ISSUE =
   'assets/css/site.css: profile email links and summary tags must remain shrinkable and wrappable on narrow viewports';
 const RESUME_KTV_CONTRACT_ISSUE =
   'resume KTV entry must match the approved MicFamily web-stack summary and exclude legacy uni-app or decoupled-architecture claims';
+const RESUME_LARAC_DRIVE_CONTRACT_ISSUE =
+  'resume Larac-Drive entry must describe the ongoing safe-control project with learned policies, barrier certificates, and certified-domain backup control';
+const RESUME_SCENARIO_GEN_CONTRACT_ISSUE =
+  'resume Safety-Critical Driving Scenario Generation entry must preserve the collaborative project title, dates, Safety Score method, and reported metrics';
+const RESUME_MEMOCODE_ORAL_CONTRACT_ISSUE =
+  'resume MEMOCODE 2026 entry must record the oral presentation';
 const RESUME_AWARDS_CONTRACT_ISSUE =
   'resume awards must preserve the approved PDF-aligned selection, order, and Certificate Authority Cup identity';
 const DAC_PUBLICATION_ISSUE =
@@ -177,7 +183,7 @@ const HOME_HERO_MOBILE_CSS_ISSUE =
 const PROJECT_GRID_CSS_ISSUE =
   'assets/css/site.css: project showcase and index grids must preserve the approved 55/45 case layout, responsive collapse, and shrink protection';
 const PROJECT_PAGE_STRUCTURE_ISSUE =
-  'project pages must preserve the approved four-section 3/4/2/1 hierarchy, project order, public note, anchor order, tag limits, and project-local fact boundaries';
+  'project pages must preserve the approved four-section 4/4/2/1 hierarchy, project order, public note, anchor order, tag limits, and project-local fact boundaries';
 const HOME_QUOTE_CSS_ISSUE =
   'assets/css/site.css: home quotation must keep primary quote text brighter than its source';
 const NOT_FOUND_LOCALIZATION_ISSUE =
@@ -543,6 +549,7 @@ const STRUCTURED_PERSON_ID = 'https://yan-shibo.github.io/#person';
 const STRUCTURED_WEBSITE_ID = 'https://yan-shibo.github.io/#website';
 const STRUCTURED_PROJECT_IDS = [
   'https://yan-shibo.github.io/#project-vision-obstacle-avoidance-rover',
+  'https://yan-shibo.github.io/#project-safety-critical-driving-scenario-generation',
   'https://yan-shibo.github.io/#project-personal-knowledge-base',
   'https://yan-shibo.github.io/#project-portfolio',
   'https://yan-shibo.github.io/#project-local-read-translate',
@@ -635,6 +642,9 @@ module.exports = {
   PROFILE_KTV_CONTRACT_ISSUE,
   PROFILE_CONTACT_CSS_ISSUE,
   RESUME_KTV_CONTRACT_ISSUE,
+  RESUME_LARAC_DRIVE_CONTRACT_ISSUE,
+  RESUME_SCENARIO_GEN_CONTRACT_ISSUE,
+  RESUME_MEMOCODE_ORAL_CONTRACT_ISSUE,
   RESUME_AWARDS_CONTRACT_ISSUE,
   RESUME_CCF_A_CONTRACT_ISSUE,
   DAC_PUBLICATION_ISSUE,
