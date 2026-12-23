@@ -157,7 +157,7 @@ npx.cmd --yes wrangler@latest d1 execute DB --remote --config worker/wrangler.to
 - 结构化数据变更没有改变页面可见内容、布局或交互；
 - 缺失中文与 `/en/...` 深层路径均返回真实 HTTP 404 且倒计时前保留原 URL；根 404 的语言、导航、manifest 和 5 秒跳转目标对应，且不进 sitemap；
 - `robots.txt` 与 `sitemap.xml` 可访问；
-- Worker `/health` 返回 200；两个统计页面只向批准 endpoint 发出一次 POST，响应起始日期正确，失败时显示 `--` 而本地记录仍可用；首页不加载统计客户端或发出统计请求；
+- Worker `/health` 返回 200（含 `daily_views` 与 `event_counts` 表结构）；两个统计页面向批准 endpoint 发出一次 POST 并渲染近 30 天趋势图与简历点击总数，失败时显示 `--` 而本地记录仍可用；其余 10 个可索引页面静默上报，404 不加载统计脚本或发出请求；
 - 浏览器控制台没有由本次变更引入的错误；
 - 强制刷新后仍显示新版本。
 

@@ -20,7 +20,7 @@
 
 - 中文与英文页面；
 - 全站共享样式与交互；
-- 仅部分页面加载的访问统计；
+- 全站 12 个可索引页面静默上报公开访问并统计简历 PDF 点击，仅中英文统计页展示公开看板与趋势图；404 不加载统计脚本。
 - 统计 Worker、D1 migration、聚合计数与月度 HMAC 摘要；
 - favicon、品牌图、图片、字体和公开下载材料；
 - SEO 元数据、站点清单、爬虫规则和 sitemap；
@@ -150,12 +150,7 @@ stateDiagram-v2
 
 ## 6. 访问统计
 
-`assets/js/stats.js` 只在两个统计页面加载：
-
-- 中文统计页；
-- 英文统计页。
-
-因此，自本版本起新增的本地累计访问只来自当前浏览器在这两个统计页上的访问；沿用同一规范键的既有浏览器，累计值仍可能包含旧版首页留下的历史访问。它不是 14 个页面的全站总访问量。其他页面既不加载统计脚本，也不应保留统计服务的专用依赖提示。
+`assets/js/stats.js` 在全站 12 个可索引页面加载（404 错误页不加载），用于静默上报访问次数和合并统计中英文简历 PDF（查看或下载）点击事件；仅中英文统计页展示公开统计看板、近 30 天访问趋势图及当前浏览器本地记录。
 
 本地记录的规范键为 `ysb-visit-total`、`ysb-visit-first`、`ysb-visit-last` 和 `ysb-visit-days`。为兼容旧版内联统计脚本，`stats.js` 在更新本次访问前按字段检查以下历史键：
 
@@ -188,9 +183,9 @@ sequenceDiagram
     Stats-->>Page: 完整填充或统一降级为 --
 ```
 
-两个统计页在 `<head>` 中通过唯一的 `stats-api-endpoint` meta 指向 `https://yan-shibo-site-stats.yan-shibo.workers.dev/v1/visit`，并且只有这两个页面可以预连接该 Worker 源。客户端在 `window.load` 后发起一次 JSON `POST /v1/visit`，请求体只有当前 `pathname`；Worker 为兼容既有聚合记录，仍接受 `/`、`/index.html`、`/en/`、`/en/index.html`、`/analytics.html` 与 `/en/analytics.html`，并把首页别名归一化到 `/` 或 `/en/`，但当前首页不加载客户端、不再产生新统计请求。`GET /v1/stats?path=...` 提供不递增的公开读取，`GET /health` 检查固定配置、D1 连接、精确表结构和站点总计种子。所有响应使用 `no-store`；浏览器跨域只允许 `https://yan-shibo.github.io`、`http://127.0.0.1:8000` 与 `http://localhost:8000` 这一完整且不可扩展的来源集合。
+12 个可索引页面均在 `<head>` 中通过唯一的 `stats-api-endpoint` meta 指向 `https://yan-shibo-site-stats.yan-shibo.workers.dev/v1/visit` 并预连接该 Worker 源；两个 404 错误页不加载 `stats.js`、不声明 endpoint 或 preconnect。客户端在 `window.load` 后发起一次 JSON `POST /v1/visit`，请求体只有当前 `pathname`；Worker 接受全部 12 个可索引页面路径及首页别名（`/`、`/index.html`、`/en/`、`/en/index.html` 归一化到 `/` 或 `/en/`）。同时客户端通过事件委托监听中英文简历 PDF（`Shibo-Yan-Resume.pdf` 与 `Shibo-Yan-Resume-EN.pdf`）的查看或下载点击，向 `POST /v1/event` 发送 `{ event: "resume_pdf_click" }` 并合并累加到 `resume_pdf_click`。`GET /v1/stats?path=...` 提供不递增的公开读取，`GET /health` 检查固定配置、D1 连接、精确表结构（含 `daily_views` 与 `event_counts`）和种子行。所有响应使用 `no-store`；浏览器跨域只允许 `https://yan-shibo.github.io`、`http://127.0.0.1:8000` 与 `http://localhost:8000` 这一完整且不可扩展的来源集合。
 
-成功响应必须同时包含 `siteViews`、`monthUniqueDevices`、`pageViews`、`period` 和 `trackingSince`。三个计数必须是非负 ASCII 十进制字符串，`period` 必须是合法 `YYYY-MM`，`trackingSince` 必须精确等于 `2026-07-22`；任一字段或整次请求无效时，三项公开值统一显示 `--`，状态进入 `warn`，不展示部分或陈旧结果。客户端使用 5 秒中止期限；缺少 endpoint、`fetch` 或 `AbortController` 时立即按同一规则降级。`loading`、`ok` 与 `warn` 都写入同一个具备 `role="status"`、`aria-live="polite"`、`aria-atomic="true"` 的 `#stats-status`。本地首次/最近日期走独立文本路径，Worker 或网络失败不能阻断本地计数与页面主体。
+成功响应必须同时包含 `siteViews`、`monthUniqueDevices`、`pageViews`、`period` 和 `trackingSince`；迁移 `0003` 后同时返回 `resumeClicks`（非负 ASCII 十进制字符串）与 `dailyTrend`（按上海时区自然日聚合的近 30 天 `{ day, views }` 数组，供统计页原生内联 SVG 趋势图渲染）。若存在可选新字段但格式无效，同样按整次响应无效处理并统一降级为 `--` 与 `warn`。客户端使用 5 秒中止期限；缺少 endpoint、`fetch` 或 `AbortController` 时，看板页立即按同一规则降级，静默上报页忽略错误。`loading`、`ok` 与 `warn` 都写入同一个具备 `role="status"`、`aria-live="polite"`、`aria-atomic="true"` 的 `#stats-status`。本地首次/最近日期走独立文本路径，Worker 或网络失败不能阻断本地计数与页面主体。
 
 公开统计从部署日 `2026-07-22` 由零开始，不导入旧计数。`siteViews` 是统计客户端成功请求的累计次数；它保留首页曾加载客户端时产生的历史记录，但当前新增流量只来自两个统计页。`pageViews` 是规范化后当前页面的成功记录次数；“本月独立设备（估算）”不是独立访客或真人数量，而是按 `Asia/Shanghai` 自然月对换行分隔的 `period + "\n" + IP + "\n" + User-Agent` 计算 `HMAC-SHA-256` 后去重的设备/浏览器近似值。IP 与 User-Agent 只在 Worker 请求内用于生成摘要，不写入 D1；`monthly_devices` 最终只保留月份和 64 位十六进制 HMAC 摘要，不保留首次出现时间。跨月后的首个有效访问只删除早于当前月份的摘要；迟到的旧月份请求不能删除或替换已存在的新月份摘要。D1 另外只保存站点总次数和按规范路径聚合的页面次数。
 

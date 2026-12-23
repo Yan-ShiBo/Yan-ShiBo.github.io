@@ -105,10 +105,7 @@ const HTML_FILES = [
   ...NOT_FOUND_PAGES.map((page) => page.file)
 ];
 
-const STATS_PAGES = new Set([
-  'analytics.html',
-  'en/analytics.html'
-]);
+const STATS_PAGES = new Set(INDEXABLE_PAGES.map((page) => page.file));
 
 const STATS_API_ORIGIN = 'https://yan-shibo-site-stats.yan-shibo.workers.dev';
 const STATS_API_ENDPOINT = `${STATS_API_ORIGIN}/v1/visit`;
@@ -168,6 +165,9 @@ const PUBLIC_STATS_IDS = [
   'site-pv',
   'month-unique-devices',
   'page-pv',
+  'resume-clicks',
+  'stats-trend-chart',
+  'stats-trend-summary',
   'stats-status'
 ];
 const MOBILE_BREAKPOINT_PX = 833;
@@ -914,11 +914,11 @@ function validateDocumentStructure(
   if (LEGACY_STATS_MARKERS.some((marker) => normalizedHtml.includes(marker))) {
     addIssue(issues, file, STATS_LEGACY_RUNTIME_ISSUE);
   }
-  if (loadsStats) {
+  if (ANALYTICS_PAGES.has(file)) {
     const ids = collectIds(html);
     const requiredStatsIds = [
       ...PUBLIC_STATS_IDS,
-      ...(ANALYTICS_PAGES.has(file) ? LOCAL_STATS_IDS : [])
+      ...LOCAL_STATS_IDS
     ];
     for (const id of requiredStatsIds) {
       if (!ids.has(id)) addIssue(issues, file, `stats.js requires #${id}`);
@@ -4060,7 +4060,8 @@ function runStatsScenario(source, options = {}) {
   for (const id of elementIds) {
     const element = {
       attributes: {},
-      textContent: ''
+      textContent: '',
+      innerHTML: ''
     };
     element.setAttribute = function (name, value) {
       element.attributes[name] = String(value);
@@ -4288,6 +4289,8 @@ function validateStatsJavaScriptContracts(rootDir, issues) {
         siteViews: '900719925474099312345',
         monthUniqueDevices: '43',
         pageViews: '44',
+        resumeClicks: '5',
+        dailyTrend: [{ day: '2026-07-22', views: '44' }],
         period: '2026-07',
         trackingSince: '2026-07-22'
       },
@@ -4298,6 +4301,8 @@ function validateStatsJavaScriptContracts(rootDir, issues) {
         siteViews: '0',
         monthUniqueDevices: '0',
         pageViews: '0',
+        resumeClicks: '0',
+        dailyTrend: [{ day: '2026-07-22', views: '0' }],
         period: '2026-07',
         trackingSince: '2026-07-22'
       },
@@ -4365,11 +4370,15 @@ function validateStatsJavaScriptContracts(rootDir, issues) {
   );
   if (
     validValues.join(' ') !== '900719925474099312345 43 44' ||
+    validScenario.readElement('resume-clicks').text !== '5' ||
+    !validScenario.readElement('stats-trend-summary').text.includes('44') ||
     validScenario.readElement('stats-status').state !== 'ok' ||
     !validScenario.readElement('stats-status').text.includes('July 22, 2026') ||
     ![invalidCounterScenario, invalidPeriodScenario, invalidStartScenario].every(
       (scenario) => (
         publicIds.every((id) => scenario.readElement(id).text === '--') &&
+        scenario.readElement('resume-clicks').text === '--' &&
+        scenario.readElement('stats-trend-summary').text === '--' &&
         scenario.readElement('stats-status').state === 'warn'
       )
     )
@@ -4382,6 +4391,7 @@ function validateStatsJavaScriptContracts(rootDir, issues) {
   );
   if (
     zeroValues.join(' ') !== '0 0 0' ||
+    zeroScenario.readElement('resume-clicks').text !== '0' ||
     zeroScenario.readElement('stats-status').state !== 'ok'
   ) {
     addIssue(issues, file, STATS_ZERO_CONTRACT_ISSUE);

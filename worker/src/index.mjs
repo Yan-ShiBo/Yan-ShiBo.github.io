@@ -3,9 +3,19 @@ const TRACKED_PATHS = new Map([
   ['/index.html', '/'],
   ['/en/', '/en/'],
   ['/en/index.html', '/en/'],
+  ['/profile.html', '/profile.html'],
+  ['/en/profile.html', '/en/profile.html'],
+  ['/research.html', '/research.html'],
+  ['/en/research.html', '/en/research.html'],
+  ['/projects.html', '/projects.html'],
+  ['/en/projects.html', '/en/projects.html'],
+  ['/resume.html', '/resume.html'],
+  ['/en/resume.html', '/en/resume.html'],
   ['/analytics.html', '/analytics.html'],
   ['/en/analytics.html', '/en/analytics.html']
 ]);
+const TRACKED_EVENTS = new Set(['resume_pdf_click']);
+const TREND_WINDOW_DAYS = 30;
 const TRACKING_START_DATE = '2026-07-22';
 const STATS_TIME_ZONE = 'Asia/Shanghai';
 const APPROVED_ORIGINS = new Set([
@@ -66,6 +76,60 @@ function currentPeriod(date, timeZone) {
   return `${year}-${month}`;
 }
 
+function currentDay(date, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
+  const year = parts.find((part) => part.type === 'year').value;
+  const month = parts.find((part) => part.type === 'month').value;
+  const day = parts.find((part) => part.type === 'day').value;
+  return `${year}-${month}-${day}`;
+}
+
+function recentDays(date, timeZone, count = TREND_WINDOW_DAYS) {
+  const today = currentDay(date, timeZone);
+  const [year, month, day] = today.split('-').map(Number);
+  const utcToday = Date.UTC(year, month - 1, day);
+  const days = [];
+  for (let offset = count - 1; offset >= 0; offset -= 1) {
+    const current = new Date(utcToday - offset * 86400000);
+    const y = current.getUTCFullYear();
+    const m = String(current.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(current.getUTCDate()).padStart(2, '0');
+    days.push(`${y}-${m}-${d}`);
+  }
+  return days;
+}
+
+async function loadTrendAndEvents(db, todayDate, timeZone) {
+  const days = recentDays(todayDate, timeZone, TREND_WINDOW_DAYS);
+  const [dailyRowsResult, resumeClicks] = await Promise.all([
+    db.prepare(
+      'SELECT day, value FROM daily_views WHERE day >= ? AND day <= ? ORDER BY day ASC'
+    ).bind(days[0], days[days.length - 1]).all(),
+    db.prepare(
+      "SELECT COALESCE((SELECT value FROM event_counts WHERE event_key = 'resume_pdf_click'), 0) AS value"
+    ).first('value')
+  ]);
+  const countsByDay = new Map();
+  if (Array.isArray(dailyRowsResult?.results)) {
+    for (const row of dailyRowsResult.results) {
+      countsByDay.set(row.day, String(row.value));
+    }
+  }
+  const dailyTrend = days.map((day) => ({
+    day,
+    views: countsByDay.has(day) ? countsByDay.get(day) : '0'
+  }));
+  return {
+    resumeClicks: String(resumeClicks),
+    dailyTrend
+  };
+}
+
 async function deviceHash(secret, period, ipAddress, userAgent) {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -114,6 +178,7 @@ async function recordVisit(request, env) {
   }
   const now = new Date();
   const period = currentPeriod(now, env.TIME_ZONE);
+  const day = currentDay(now, env.TIME_ZONE);
   const ipAddress = request.headers.get('CF-Connecting-IP') || '';
   const userAgent = request.headers.get('User-Agent') || '';
   if (!ipAddress || !userAgent) {
@@ -135,6 +200,10 @@ async function recordVisit(request, env) {
         'ON CONFLICT(path) DO UPDATE SET value = value + 1'
     ).bind(path),
     env.DB.prepare(
+      'INSERT INTO daily_views (day, value) VALUES (?, 1) ' +
+        'ON CONFLICT(day) DO UPDATE SET value = value + 1'
+    ).bind(day),
+    env.DB.prepare(
       'DELETE FROM monthly_devices WHERE period < ?'
     ).bind(period),
     env.DB.prepare(
@@ -145,7 +214,7 @@ async function recordVisit(request, env) {
     ).bind(period, hash, period)
   ]);
 
-  const [siteViews, pageViews, monthUniqueDevices] = await Promise.all([
+  const [siteViews, pageViews, monthUniqueDevices, extras] = await Promise.all([
     env.DB.prepare(
       "SELECT value FROM counter_totals WHERE key = 'site_views'"
     ).first('value'),
@@ -154,7 +223,8 @@ async function recordVisit(request, env) {
     ).bind(path).first('value'),
     env.DB.prepare(
       'SELECT COUNT(*) AS value FROM monthly_devices WHERE period = ?'
-    ).bind(period).first('value')
+    ).bind(period).first('value'),
+    loadTrendAndEvents(env.DB, now, env.TIME_ZONE)
   ]);
 
   return new Response(
@@ -162,7 +232,55 @@ async function recordVisit(request, env) {
       siteViews: String(siteViews),
       monthUniqueDevices: String(monthUniqueDevices),
       pageViews: String(pageViews),
+      resumeClicks: extras.resumeClicks,
+      dailyTrend: extras.dailyTrend,
       period,
+      trackingSince: env.TRACKING_START_DATE
+    }),
+    { status: 200, headers: responseHeaders(origin) }
+  );
+}
+
+async function recordEvent(request, env) {
+  if (!validConfiguration(env)) throw new Error('invalid worker configuration');
+  const origin = request.headers.get('Origin') || '';
+  if (!originAllowed(env, origin)) return originNotAllowed();
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return new Response(JSON.stringify({ error: 'invalid_request' }), {
+      status: 400,
+      headers: responseHeaders(origin)
+    });
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return new Response(JSON.stringify({ error: 'invalid_request' }), {
+      status: 400,
+      headers: responseHeaders(origin)
+    });
+  }
+  const eventKey = typeof body.event === 'string' ? body.event : '';
+  if (!TRACKED_EVENTS.has(eventKey)) {
+    return new Response(JSON.stringify({ error: 'invalid_event' }), {
+      status: 400,
+      headers: responseHeaders(origin)
+    });
+  }
+
+  await env.DB.prepare(
+    'INSERT INTO event_counts (event_key, value) VALUES (?, 1) ' +
+      'ON CONFLICT(event_key) DO UPDATE SET value = value + 1'
+  ).bind(eventKey).run();
+  const count = await env.DB.prepare(
+    'SELECT value FROM event_counts WHERE event_key = ?'
+  ).bind(eventKey).first('value');
+
+  return new Response(
+    JSON.stringify({
+      event: eventKey,
+      count: String(count),
       trackingSince: env.TRACKING_START_DATE
     }),
     { status: 200, headers: responseHeaders(origin) }
@@ -181,8 +299,9 @@ async function readStats(request, env, url) {
     });
   }
 
-  const period = currentPeriod(new Date(), env.TIME_ZONE);
-  const [siteViews, pageViews, monthUniqueDevices] = await Promise.all([
+  const now = new Date();
+  const period = currentPeriod(now, env.TIME_ZONE);
+  const [siteViews, pageViews, monthUniqueDevices, extras] = await Promise.all([
     env.DB.prepare(
       "SELECT value FROM counter_totals WHERE key = 'site_views'"
     ).first('value'),
@@ -191,7 +310,8 @@ async function readStats(request, env, url) {
     ).bind(path).first('value'),
     env.DB.prepare(
       'SELECT COUNT(*) AS value FROM monthly_devices WHERE period = ?'
-    ).bind(period).first('value')
+    ).bind(period).first('value'),
+    loadTrendAndEvents(env.DB, now, env.TIME_ZONE)
   ]);
 
   return new Response(
@@ -199,6 +319,8 @@ async function readStats(request, env, url) {
       siteViews: String(siteViews),
       monthUniqueDevices: String(monthUniqueDevices),
       pageViews: String(pageViews),
+      resumeClicks: extras.resumeClicks,
+      dailyTrend: extras.dailyTrend,
       period,
       trackingSince: env.TRACKING_START_DATE
     }),
@@ -211,7 +333,7 @@ export default {
     const url = new URL(request.url);
     if (
       request.method === 'OPTIONS' &&
-      (url.pathname === '/v1/visit' || url.pathname === '/v1/stats')
+      (url.pathname === '/v1/visit' || url.pathname === '/v1/stats' || url.pathname === '/v1/event')
     ) {
       const origin = request.headers.get('Origin') || '';
       if (!originAllowed(env, origin)) {
@@ -239,6 +361,17 @@ export default {
         });
       }
     }
+    if (request.method === 'POST' && url.pathname === '/v1/event') {
+      try {
+        return await recordEvent(request, env);
+      } catch (error) {
+        const origin = request.headers.get('Origin') || '';
+        return new Response(JSON.stringify({ error: 'stats_unavailable' }), {
+          status: 503,
+          headers: responseHeaders(originAllowed(env, origin) ? origin : '')
+        });
+      }
+    }
     if (request.method === 'GET' && url.pathname === '/v1/stats') {
       try {
         return await readStats(request, env, url);
@@ -257,15 +390,19 @@ export default {
           "SELECT " +
             "(SELECT value FROM counter_totals WHERE key = 'site_views') AS site_views, " +
             '(SELECT COUNT(*) FROM page_views) AS page_rows, ' +
-            '(SELECT COUNT(*) FROM monthly_devices) AS device_rows'
+            '(SELECT COUNT(*) FROM monthly_devices) AS device_rows, ' +
+            '(SELECT COUNT(*) FROM daily_views) AS daily_rows, ' +
+            "(SELECT value FROM event_counts WHERE event_key = 'resume_pdf_click') AS resume_clicks"
         ).first();
-        if (!schema || schema.site_views === null) {
+        if (!schema || schema.site_views === null || schema.resume_clicks === null) {
           throw new Error('statistics schema unavailable');
         }
         const tableContracts = [
           ['counter_totals', ['key', 'value']],
           ['page_views', ['path', 'value']],
-          ['monthly_devices', ['period', 'device_hash']]
+          ['monthly_devices', ['period', 'device_hash']],
+          ['daily_views', ['day', 'value']],
+          ['event_counts', ['event_key', 'value']]
         ];
         for (const [table, expectedColumns] of tableContracts) {
           const columnResult = await env.DB.prepare(`PRAGMA table_info(${table})`).all();

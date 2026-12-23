@@ -2065,6 +2065,80 @@ body.menu-open .drawer-backdrop{opacity:1;pointer-events:auto}
 .stats-grid:not(.two) .stat-card:nth-child(1) .stat-label::before{content:"\f06e"}
 .stats-grid:not(.two) .stat-card:nth-child(2) .stat-label::before{content:"\f0c0"}
 .stats-grid:not(.two) .stat-card:nth-child(3) .stat-label::before{content:"\f15c"}
+.stats-grid:not(.two) .stat-card:nth-child(4) .stat-label::before{content:"\f1c1"}
+
+.stats-trend-panel{
+  max-width:var(--max-width);
+  margin:20px auto 0;
+  padding:20px 24px;
+}
+
+.stats-trend-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px 16px;
+  margin-bottom:14px;
+}
+
+.stats-trend-head h3{
+  margin:0;
+  font-size:18px;
+}
+
+.stats-trend-summary{
+  margin:0;
+  color:var(--ink-muted-80);
+  font-family:var(--font-mono);
+  font-size:13px;
+  line-height:1.4;
+}
+
+.stats-trend-chart{
+  width:100%;
+  min-height:140px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--ink-muted-80);
+  font-size:14px;
+}
+
+.stats-trend-chart svg{
+  display:block;
+  width:100%;
+  height:auto;
+  overflow:visible;
+}
+
+.stats-trend-grid{
+  stroke:var(--hairline);
+  stroke-width:1;
+}
+
+.stats-trend-axis{
+  fill:var(--ink-muted-80);
+  font-family:var(--font-mono);
+  font-size:11px;
+}
+
+.stats-trend-area{
+  fill:var(--accent);
+  fill-opacity:.14;
+}
+
+.stats-trend-line{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:2.25;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+}
+
+.stats-trend-dot{
+  fill:var(--accent);
+}
 
 .stat-value{
   color:var(--text);

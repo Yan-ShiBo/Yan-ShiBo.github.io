@@ -75,15 +75,15 @@ test('validateRepository rejects the stats client on the home page', (t) => {
   const rootDir = createRepositoryFixture(t);
   replaceOnce(
     rootDir,
-    'index.html',
-    '  <script src="./assets/js/site.js"></script>',
-    '  <script src="./assets/js/site.js"></script>\n' +
-      '  <script defer="" src="./assets/js/stats.js"></script>'
+    '404.html',
+    '  <script src="/assets/js/site.js"></script>',
+    '  <script src="/assets/js/site.js"></script>\n' +
+      '  <script defer="" src="/assets/js/stats.js"></script>'
   );
   const result = validateRepository(rootDir);
 
   assert.ok(result.issues.includes(
-    'index.html: stats.js load scope does not match the stats-enabled pages'
+    '404.html: stats.js load scope does not match the stats-enabled pages'
   ));
 });
 
@@ -91,14 +91,14 @@ test('validateRepository rejects the stats Worker endpoint on the home page', (t
   const rootDir = createRepositoryFixture(t);
   replaceOnce(
     rootDir,
-    'index.html',
-    '  <link href="./assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>',
+    '404.html',
+    '  <link href="/assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>',
     '  <meta name="stats-api-endpoint" content="https://yan-shibo-site-stats.yan-shibo.workers.dev/v1/visit"/>\n' +
-      '  <link href="./assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>'
+      '  <link href="/assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>'
   );
   const result = validateRepository(rootDir);
 
-  assert.ok(result.issues.includes(`index.html: ${STATS_ENDPOINT_MARKUP_ISSUE}`));
+  assert.ok(result.issues.includes(`404.html: ${STATS_ENDPOINT_MARKUP_ISSUE}`));
 });
 
 test('validateRepository requires the stats Worker preconnect inside head', (t) => {
@@ -116,16 +116,16 @@ test('validateRepository limits the stats Worker preconnect to the two analytics
   const rootDir = createRepositoryFixture(t);
   replaceOnce(
     rootDir,
-    'projects.html',
-    '  <link href="./assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>',
+    '404.html',
+    '  <link href="/assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>',
     '  <link href="https://yan-shibo-site-stats.yan-shibo.workers.dev" rel="preconnect"/>\n' +
-      '  <link href="./assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>'
+      '  <link href="/assets/vendor/font-awesome-4.7.0/css/font-awesome.min.css" rel="stylesheet"/>'
   );
 
   const result = validateRepository(rootDir);
 
   assert.ok(result.issues.includes(
-    'projects.html: stats-service preconnect https://yan-shibo-site-stats.yan-shibo.workers.dev is limited to the stats-enabled pages'
+    '404.html: stats-service preconnect https://yan-shibo-site-stats.yan-shibo.workers.dev is limited to the stats-enabled pages'
   ));
 });
 
@@ -254,8 +254,8 @@ test('validateRepository rejects weakened Worker response validation', (t) => {
       replacement: '/^[0-9]{4}-[0-9]{2}$/.test(payload.period)'
     },
     {
-      pattern: 'payload.trackingSince === TRACKING_START_DATE',
-      replacement: "typeof payload.trackingSince === 'string'"
+      pattern: 'payload.trackingSince !== TRACKING_START_DATE',
+      replacement: "typeof payload.trackingSince !== 'string'"
     }
   ];
 
@@ -296,10 +296,10 @@ test('validateRepository requires failed Worker requests to degrade to warn', (t
   replaceMatching(
     rootDir,
     'assets/js/stats.js',
-    /      \.catch\(function \(\) \{\r?\n        renderUnavailable\(\);\r?\n      \}\)/,
+    /      \.catch\(function \(\) \{\r?\n        if \(dashboard\) renderUnavailable\(\);\r?\n      \}\)/,
     [
       '      .catch(function () {',
-      "        setStatus(text('ok'), 'ok');",
+      "        if (dashboard) setStatus(text('ok'), 'ok');",
       '      })'
     ].join('\n')
   );

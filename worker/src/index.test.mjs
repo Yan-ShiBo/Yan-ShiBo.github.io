@@ -7,11 +7,27 @@ import worker from './index.mjs';
 
 const MIGRATIONS = [
   '0001_initial.sql',
-  '0002_remove_device_timestamp.sql'
+  '0002_remove_device_timestamp.sql',
+  '0003_trends_and_resume_clicks.sql'
 ].map((file) => readFileSync(
   new URL(`../migrations/${file}`, import.meta.url),
   'utf8'
 ));
+
+function expectedTrend(endDay, overrides = {}) {
+  const [year, month, day] = endDay.split('-').map(Number);
+  const utcEnd = Date.UTC(year, month - 1, day);
+  const trend = [];
+  for (let offset = 29; offset >= 0; offset -= 1) {
+    const d = new Date(utcEnd - offset * 86400000);
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+    trend.push({
+      day: key,
+      views: Object.hasOwn(overrides, key) ? String(overrides[key]) : '0'
+    });
+  }
+  return trend;
+}
 
 class D1Statement {
   constructor(database, sql, values = []) {
@@ -112,6 +128,17 @@ function statsRequest(path = '/') {
   });
 }
 
+function eventRequest(event = 'resume_pdf_click', origin = 'https://yan-shibo.github.io') {
+  return new Request('https://stats.example/v1/event', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: origin
+    },
+    body: JSON.stringify({ event })
+  });
+}
+
 test('POST /v1/visit records the first public visit through the HTTP interface', async (t) => {
   t.mock.timers.enable({
     apis: ['Date'],
@@ -129,6 +156,8 @@ test('POST /v1/visit records the first public visit through the HTTP interface',
     siteViews: '1',
     monthUniqueDevices: '1',
     pageViews: '1',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-07-22', { '2026-07-22': 1 }),
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -157,6 +186,8 @@ test('homepage aliases and canonical paths share the same page counter', async (
       siteViews: '2',
       monthUniqueDevices: '1',
       pageViews: '2',
+      resumeClicks: '0',
+      dailyTrend: expectedTrend('2026-07-22', { '2026-07-22': 2 }),
       period: '2026-07',
       trackingSince: '2026-07-22'
     }, alias);
@@ -187,6 +218,8 @@ test('monthly device estimates deduplicate the same fingerprint without storing 
     siteViews: '3',
     monthUniqueDevices: '2',
     pageViews: '3',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-07-22', { '2026-07-22': 3 }),
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -230,17 +263,33 @@ test('POST /v1/visit rejects an unapproved origin without writing', async (t) =>
   assert.deepEqual({ ...stored }, { site_views: 0, page_rows: 0, device_rows: 0 });
 });
 
-test('POST /v1/visit rejects paths outside the four stats-enabled pages', async (t) => {
+test('POST /v1/visit accepts all 12 indexable pages and rejects unknown paths', async (t) => {
+  t.mock.timers.enable({
+    apis: ['Date'],
+    now: new Date('2026-07-22T03:04:05.000Z')
+  });
   const database = new TestD1Database();
   t.after(() => database.close());
+  const env = createEnv(database);
+  const paths = [
+    '/', '/en/',
+    '/profile.html', '/en/profile.html',
+    '/research.html', '/en/research.html',
+    '/projects.html', '/en/projects.html',
+    '/resume.html', '/en/resume.html',
+    '/analytics.html', '/en/analytics.html'
+  ];
 
-  const response = await worker.fetch(
-    visitRequest('/research.html'),
-    createEnv(database)
-  );
-
-  assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: 'invalid_path' });
+  for (const p of paths) {
+    const res = await worker.fetch(visitRequest(p), env);
+    assert.equal(res.status, 200, p);
+  }
+  const rejected404 = await worker.fetch(visitRequest('/404.html'), env);
+  assert.equal(rejected404.status, 400);
+  assert.deepEqual(await rejected404.json(), { error: 'invalid_path' });
+  const rejectedUnknown = await worker.fetch(visitRequest('/unknown.html'), env);
+  assert.equal(rejectedUnknown.status, 400);
+  assert.deepEqual(await rejectedUnknown.json(), { error: 'invalid_path' });
 });
 
 test('POST /v1/visit returns a stable error for malformed JSON', async (t) => {
@@ -293,6 +342,8 @@ test('GET /v1/stats reads the current aggregate without incrementing it', async 
     siteViews: '1',
     monthUniqueDevices: '1',
     pageViews: '1',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-07-22', { '2026-07-22': 1 }),
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -300,6 +351,8 @@ test('GET /v1/stats reads the current aggregate without incrementing it', async 
     siteViews: '1',
     monthUniqueDevices: '1',
     pageViews: '1',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-07-22', { '2026-07-22': 1 }),
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -327,6 +380,8 @@ test('monthly device digests reset at the Shanghai month boundary and old digest
     siteViews: '2',
     monthUniqueDevices: '1',
     pageViews: '2',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-08-01', { '2026-07-31': 1, '2026-08-01': 1 }),
     period: '2026-08',
     trackingSince: '2026-07-22'
   });
@@ -370,6 +425,8 @@ test('GET /v1/stats reports zeroes before the first visit', async (t) => {
     siteViews: '0',
     monthUniqueDevices: '0',
     pageViews: '0',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-07-22'),
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -580,6 +637,8 @@ test('POST /v1/visit fails closed before writing when the hash secret is weak', 
     siteViews: '0',
     monthUniqueDevices: '0',
     pageViews: '0',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-07-22'),
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -605,6 +664,8 @@ test('POST /v1/visit does not collapse missing client identity into one device',
     siteViews: '0',
     monthUniqueDevices: '0',
     pageViews: '0',
+    resumeClicks: '0',
+    dailyTrend: expectedTrend('2026-07-22'),
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -632,4 +693,74 @@ test('GET /health requires the exact approved origin set', async (t) => {
     assert.equal(response.status, 503, String(value));
     assert.deepEqual(await response.json(), { status: 'error' }, String(value));
   }
+});
+
+test('POST /v1/event increments resume_pdf_click and exposes it in stats', async (t) => {
+  t.mock.timers.enable({
+    apis: ['Date'],
+    now: new Date('2026-07-22T03:04:05.000Z')
+  });
+  const database = new TestD1Database();
+  t.after(() => database.close());
+  const env = createEnv(database);
+
+  const first = await worker.fetch(eventRequest(), env);
+  const second = await worker.fetch(eventRequest(), env);
+  const stats = await worker.fetch(statsRequest(), env);
+
+  assert.equal(first.status, 200);
+  assert.deepEqual(await first.json(), {
+    event: 'resume_pdf_click',
+    count: '1',
+    trackingSince: '2026-07-22'
+  });
+  assert.equal((await second.json()).count, '2');
+  assert.equal((await stats.json()).resumeClicks, '2');
+});
+
+test('POST /v1/event rejects unknown events, malformed JSON, and unapproved origins', async (t) => {
+  const database = new TestD1Database();
+  t.after(() => database.close());
+  const env = createEnv(database);
+
+  const unknownEvent = await worker.fetch(eventRequest('other_event'), env);
+  assert.equal(unknownEvent.status, 400);
+  assert.deepEqual(await unknownEvent.json(), { error: 'invalid_event' });
+
+  const badOrigin = await worker.fetch(eventRequest('resume_pdf_click', 'https://example.invalid'), env);
+  assert.equal(badOrigin.status, 403);
+  assert.deepEqual(await badOrigin.json(), { error: 'origin_not_allowed' });
+
+  const badJson = await worker.fetch(
+    new Request('https://stats.example/v1/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://yan-shibo.github.io' },
+      body: '{'
+    }),
+    env
+  );
+  assert.equal(badJson.status, 400);
+  assert.deepEqual(await badJson.json(), { error: 'invalid_request' });
+
+  const options = await worker.fetch(
+    new Request('https://stats.example/v1/event', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://yan-shibo.github.io' }
+    }),
+    env
+  );
+  assert.equal(options.status, 204);
+});
+
+test('GET /health rejects database missing migration 0003', async (t) => {
+  const database = new TestD1Database(MIGRATIONS.slice(0, 2));
+  t.after(() => database.close());
+
+  const response = await worker.fetch(
+    new Request('https://stats.example/health'),
+    createEnv(database)
+  );
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { status: 'error' });
 });

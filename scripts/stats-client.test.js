@@ -34,16 +34,22 @@ function settled(state, value) {
 }
 
 function runClient(payload, scenarioOptions = {}) {
-  const ids = [
-    'site-pv',
-    'month-unique-devices',
-    'page-pv',
-    'stats-status'
-  ];
+  const ids = scenarioOptions.silent
+    ? []
+    : [
+      'site-pv',
+      'month-unique-devices',
+      'page-pv',
+      'resume-clicks',
+      'stats-trend-chart',
+      'stats-trend-summary',
+      'stats-status'
+    ];
   const elements = new Map(ids.map((id) => {
     const element = {
       attributes: {},
       textContent: '',
+      innerHTML: '',
       setAttribute(name, value) {
         this.attributes[name] = String(value);
       }
@@ -82,7 +88,7 @@ function runClient(payload, scenarioOptions = {}) {
   const window = {
     document,
     localStorage: null,
-    location: { pathname: '/en/analytics.html' },
+    location: { pathname: scenarioOptions.pathname || '/en/analytics.html' },
     addEventListener(type, callback) {
       windowEvents[type] = callback;
     },
@@ -144,10 +150,12 @@ function runClient(payload, scenarioOptions = {}) {
 
   new vm.Script(STATS_SOURCE, { filename: 'assets/js/stats.js' })
     .runInContext(context, { timeout: 1000 });
+  if (documentEvents.DOMContentLoaded) documentEvents.DOMContentLoaded();
   windowEvents.load();
 
   return {
     elements,
+    documentEvents,
     fetchCalls,
     timers,
     get abortCalls() {
@@ -161,6 +169,11 @@ test('public stats posts the canonical page once and renders the Worker response
     siteViews: '100',
     monthUniqueDevices: '23',
     pageViews: '7',
+    resumeClicks: '12',
+    dailyTrend: [
+      { day: '2026-07-21', views: '3' },
+      { day: '2026-07-22', views: '7' }
+    ],
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -176,6 +189,9 @@ test('public stats posts the canonical page once and renders the Worker response
   assert.equal(result.elements.get('site-pv').textContent, '100');
   assert.equal(result.elements.get('month-unique-devices').textContent, '23');
   assert.equal(result.elements.get('page-pv').textContent, '7');
+  assert.equal(result.elements.get('resume-clicks').textContent, '12');
+  assert.match(result.elements.get('stats-trend-summary').textContent, /10 views/);
+  assert.match(result.elements.get('stats-trend-chart').innerHTML, /<svg\b/);
   assert.equal(result.elements.get('stats-status').attributes['data-state'], 'ok');
   assert.match(result.elements.get('stats-status').textContent, /July 22, 2026/);
 });
@@ -185,6 +201,8 @@ test('zero remains valid for every public statistic', () => {
     siteViews: '0',
     monthUniqueDevices: '0',
     pageViews: '0',
+    resumeClicks: '0',
+    dailyTrend: [{ day: '2026-07-22', views: '0' }],
     period: '2026-07',
     trackingSince: '2026-07-22'
   });
@@ -192,7 +210,80 @@ test('zero remains valid for every public statistic', () => {
   assert.equal(result.elements.get('site-pv').textContent, '0');
   assert.equal(result.elements.get('month-unique-devices').textContent, '0');
   assert.equal(result.elements.get('page-pv').textContent, '0');
+  assert.equal(result.elements.get('resume-clicks').textContent, '0');
   assert.equal(result.elements.get('stats-status').attributes['data-state'], 'ok');
+});
+
+test('silent non-dashboard pages post visits and track resume PDF clicks', () => {
+  const result = runClient(
+    {
+      siteViews: '10',
+      monthUniqueDevices: '3',
+      pageViews: '4',
+      period: '2026-07',
+      trackingSince: '2026-07-22'
+    },
+    { silent: true, pathname: '/en/resume.html' }
+  );
+
+  assert.equal(result.fetchCalls.length, 1);
+  assert.equal(result.fetchCalls[0].url, 'https://stats.example.test/v1/visit');
+  assert.deepEqual(JSON.parse(result.fetchCalls[0].options.body), { path: '/en/resume.html' });
+
+  result.documentEvents.click({
+    type: 'click',
+    button: 0,
+    target: {
+      tagName: 'A',
+      getAttribute(name) {
+        return name === 'href' ? '../docs/Shibo-Yan-Resume-EN.pdf' : null;
+      },
+      parentNode: null
+    }
+  });
+  assert.equal(result.fetchCalls.length, 2);
+  assert.equal(result.fetchCalls[1].url, 'https://stats.example.test/v1/event');
+  assert.deepEqual(JSON.parse(result.fetchCalls[1].options.body), { event: 'resume_pdf_click' });
+});
+
+test('legacy Worker payloads without trend/events degrade gracefully', () => {
+  const result = runClient({
+    siteViews: '10',
+    monthUniqueDevices: '3',
+    pageViews: '4',
+    period: '2026-07',
+    trackingSince: '2026-07-22'
+  });
+
+  assert.equal(result.elements.get('site-pv').textContent, '10');
+  assert.equal(result.elements.get('resume-clicks').textContent, '--');
+  assert.equal(result.elements.get('stats-trend-summary').textContent, '--');
+  assert.equal(result.elements.get('stats-status').attributes['data-state'], 'ok');
+});
+
+test('invalid resumeClicks or dailyTrend fail closed', () => {
+  const badResume = runClient({
+    siteViews: '1',
+    monthUniqueDevices: '2',
+    pageViews: '3',
+    resumeClicks: 4,
+    period: '2026-07',
+    trackingSince: '2026-07-22'
+  });
+  const badTrend = runClient({
+    siteViews: '1',
+    monthUniqueDevices: '2',
+    pageViews: '3',
+    dailyTrend: [{ day: '2026-99-99', views: '1' }],
+    period: '2026-07',
+    trackingSince: '2026-07-22'
+  });
+
+  for (const result of [badResume, badTrend]) {
+    assert.equal(result.elements.get('site-pv').textContent, '--');
+    assert.equal(result.elements.get('resume-clicks').textContent, '--');
+    assert.equal(result.elements.get('stats-status').attributes['data-state'], 'warn');
+  }
 });
 
 test('invalid or unavailable responses fail closed without stale public values', () => {
