@@ -238,8 +238,8 @@ const RESUME_PDF_SOURCES = {
   en: {
     file: 'docs/Shibo-Yan-Resume-EN.pdf',
     download: 'Shibo_Yan_Resume_EN.pdf',
-    bytes: 1430974,
-    sha256: '7dcdad4ae8e47809fd604de56761710a105675ae842c937fd7e442accbafcc7b'
+    bytes: 1431217,
+    sha256: '90d960fa2aedf7411b0b2d8e5f48fe8f6f73a73d47142a9e4c42b9f0dec72454'
   }
 };
 const RESUME_HEADING_IDS = [
